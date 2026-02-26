@@ -68,6 +68,13 @@ func main() {
 	var configPath string
 	var password string
 
+	var apiCall bool
+	var apiMethod string
+	var apiURL string
+	var apiAuth string
+	var apiHeader string
+	var apiData string
+
 	// Define command-line flags for different operation modes.
 	flag.BoolVar(&login, "login", false, "Login Google Account")
 	flag.BoolVar(&codexLogin, "codex-login", false, "Login to Codex using OAuth")
@@ -82,6 +89,13 @@ func main() {
 	flag.StringVar(&configPath, "config", DefaultConfigPath, "Configure File Path")
 	flag.StringVar(&vertexImport, "vertex-import", "", "Import Vertex service account key JSON file")
 	flag.StringVar(&password, "password", "", "")
+
+	flag.BoolVar(&apiCall, "api-call", false, "Execute API call using stored auth")
+	flag.StringVar(&apiMethod, "method", "GET", "HTTP method for api-call")
+	flag.StringVar(&apiURL, "url", "", "URL for api-call")
+	flag.StringVar(&apiAuth, "auth", "", "Auth ID/Email/Label for api-call")
+	flag.StringVar(&apiHeader, "header", "", "Headers for api-call (JSON or key:value,key2:value2)")
+	flag.StringVar(&apiData, "data", "", "Body data for api-call")
 
 	flag.CommandLine.Usage = func() {
 		out := flag.CommandLine.Output()
@@ -468,6 +482,11 @@ func main() {
 		cmd.DoIFlowLogin(cfg, options)
 	} else if iflowCookie {
 		cmd.DoIFlowCookieAuth(cfg, options)
+	} else if apiCall {
+		if errAPI := cmd.DoAPICall(cfg, apiMethod, apiURL, apiAuth, apiHeader, apiData); errAPI != nil {
+			log.Errorf("API call failed: %v", errAPI)
+			os.Exit(1)
+		}
 	} else {
 		// In cloud deploy mode without config file, just wait for shutdown signals
 		if isCloudDeploy && !configFileExists {
